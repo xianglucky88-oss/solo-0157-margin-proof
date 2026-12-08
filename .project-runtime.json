@@ -1,0 +1,52 @@
+{
+  "language": "Python 3.11.2",
+  "platform": "Linux",
+  "project_shape": "library",
+  "source_extensions": [
+    ".py"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q marginproof example.py",
+  "workflow_checks": [
+    {
+      "workflow_id": "clipped_inputs",
+      "command": "python3 -B example.py clipped_inputs"
+    },
+    {
+      "workflow_id": "dense_enclosure",
+      "command": "python3 -B example.py dense_enclosure"
+    },
+    {
+      "workflow_id": "activation",
+      "command": "python3 -B example.py activation"
+    },
+    {
+      "workflow_id": "residual",
+      "command": "python3 -B example.py residual"
+    },
+    {
+      "workflow_id": "certified",
+      "command": "python3 -B example.py certified"
+    },
+    {
+      "workflow_id": "concrete_witness",
+      "command": "python3 -B example.py concrete_witness"
+    },
+    {
+      "workflow_id": "refinement",
+      "command": "python3 -B example.py refinement"
+    },
+    {
+      "workflow_id": "feature_clamp",
+      "command": "python3 -B example.py feature_clamp"
+    },
+    {
+      "workflow_id": "coverage",
+      "command": "python3 -B example.py coverage"
+    },
+    {
+      "workflow_id": "radius",
+      "command": "python3 -B example.py radius"
+    }
+  ]
+}

@@ -1,0 +1,427 @@
+{
+  "name": "Margin Proof",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "__init__",
+      "responsibility": "公开 API 导出",
+      "paths": [
+        "marginproof/__init__.py"
+      ]
+    },
+    {
+      "id": "affine",
+      "responsibility": "实现 affine_bounds",
+      "paths": [
+        "marginproof/affine.py"
+      ]
+    },
+    {
+      "id": "box",
+      "responsibility": "实现 Box",
+      "paths": [
+        "marginproof/box.py"
+      ]
+    },
+    {
+      "id": "budget",
+      "responsibility": "实现 box_budget",
+      "paths": [
+        "marginproof/budget.py"
+      ]
+    },
+    {
+      "id": "certify",
+      "responsibility": "实现 certify",
+      "paths": [
+        "marginproof/certify.py"
+      ]
+    },
+    {
+      "id": "coverage",
+      "responsibility": "实现 Coverage、certify_many",
+      "paths": [
+        "marginproof/coverage.py"
+      ]
+    },
+    {
+      "id": "dimensions",
+      "responsibility": "实现 dimensions",
+      "paths": [
+        "marginproof/dimensions.py"
+      ]
+    },
+    {
+      "id": "exact_forward",
+      "responsibility": "实现 exact_forward",
+      "paths": [
+        "marginproof/exact_forward.py"
+      ]
+    },
+    {
+      "id": "execution",
+      "responsibility": "实现 execute",
+      "paths": [
+        "marginproof/execution.py"
+      ]
+    },
+    {
+      "id": "explain",
+      "responsibility": "实现 explain",
+      "paths": [
+        "marginproof/explain.py"
+      ]
+    },
+    {
+      "id": "feature_impact",
+      "responsibility": "实现 clamped_margins",
+      "paths": [
+        "marginproof/feature_impact.py"
+      ]
+    },
+    {
+      "id": "graph_trace",
+      "responsibility": "实现 reachable_layers",
+      "paths": [
+        "marginproof/graph_trace.py"
+      ]
+    },
+    {
+      "id": "label",
+      "responsibility": "实现 validate_label、classify",
+      "paths": [
+        "marginproof/label.py"
+      ]
+    },
+    {
+      "id": "layers",
+      "responsibility": "实现 Dense、Relu、Add",
+      "paths": [
+        "marginproof/layers.py"
+      ]
+    },
+    {
+      "id": "margin",
+      "responsibility": "实现 output_margins、exact_margin",
+      "paths": [
+        "marginproof/margin.py"
+      ]
+    },
+    {
+      "id": "membership",
+      "responsibility": "实现 radius_membership",
+      "paths": [
+        "marginproof/membership.py"
+      ]
+    },
+    {
+      "id": "midpoint",
+      "responsibility": "实现 stable_midpoint、center",
+      "paths": [
+        "marginproof/midpoint.py"
+      ]
+    },
+    {
+      "id": "network",
+      "responsibility": "实现 Network",
+      "paths": [
+        "marginproof/network.py"
+      ]
+    },
+    {
+      "id": "norms",
+      "responsibility": "实现 feature_scales",
+      "paths": [
+        "marginproof/norms.py"
+      ]
+    },
+    {
+      "id": "numeric",
+      "responsibility": "实现 directed、add_bound、mul_bound",
+      "paths": [
+        "marginproof/numeric.py"
+      ]
+    },
+    {
+      "id": "numeric_forward",
+      "responsibility": "实现 forward",
+      "paths": [
+        "marginproof/numeric_forward.py"
+      ]
+    },
+    {
+      "id": "parameters",
+      "responsibility": "实现 finite_vector、dense_parameters",
+      "paths": [
+        "marginproof/parameters.py"
+      ]
+    },
+    {
+      "id": "perturbation",
+      "responsibility": "实现 _project_endpoint、perturbation",
+      "paths": [
+        "marginproof/perturbation.py"
+      ]
+    },
+    {
+      "id": "probes",
+      "responsibility": "实现 probe_points",
+      "paths": [
+        "marginproof/probes.py"
+      ]
+    },
+    {
+      "id": "propagation",
+      "responsibility": "实现 Trace、propagate",
+      "paths": [
+        "marginproof/propagation.py"
+      ]
+    },
+    {
+      "id": "radius",
+      "responsibility": "实现 RadiusResult、radius_search",
+      "paths": [
+        "marginproof/radius.py"
+      ]
+    },
+    {
+      "id": "relu_bounds",
+      "responsibility": "实现 ActivationCount、relu_bounds、activation_count",
+      "paths": [
+        "marginproof/relu_bounds.py"
+      ]
+    },
+    {
+      "id": "splitting",
+      "responsibility": "实现 split",
+      "paths": [
+        "marginproof/splitting.py"
+      ]
+    },
+    {
+      "id": "sum_bounds",
+      "responsibility": "实现 sum_bounds",
+      "paths": [
+        "marginproof/sum_bounds.py"
+      ]
+    },
+    {
+      "id": "verdict",
+      "responsibility": "实现 Status、Verdict",
+      "paths": [
+        "marginproof/verdict.py"
+      ]
+    },
+    {
+      "id": "witness",
+      "responsibility": "实现 Witness、find_witness",
+      "paths": [
+        "marginproof/witness.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "clipped_inputs",
+      "name": "合法扰动空间",
+      "entry": "Box, perturbation",
+      "module_ids": [
+        "perturbation",
+        "box",
+        "membership",
+        "numeric"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "逐维缩放后与合法输入域求交"
+      ],
+      "success": "逐维缩放后与合法输入域求交",
+      "failure": "拒绝原点位于合法域外的输入",
+      "tension": "舍入方向必须覆盖真实扰动端点",
+      "verification": "python3 -B example.py clipped_inputs"
+    },
+    {
+      "id": "dense_enclosure",
+      "name": "仿射界与舍入",
+      "entry": "Network, Box, propagate, Dense, forward",
+      "module_ids": [
+        "affine",
+        "numeric",
+        "propagation"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "用向外舍入覆盖角点"
+      ],
+      "success": "用向外舍入覆盖角点",
+      "failure": "无法形成有限合法边界时明确拒绝",
+      "tension": "负权重会交换上下界角色",
+      "verification": "python3 -B example.py dense_enclosure"
+    },
+    {
+      "id": "activation",
+      "name": "ReLU 状态",
+      "entry": "Network, propagate, Box, Dense, Relu",
+      "module_ids": [
+        "relu_bounds",
+        "graph_trace",
+        "propagation"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "分别观察全正、全负和跨零单元"
+      ],
+      "success": "分别观察全正、全负和跨零单元",
+      "failure": "单元边界分类影响后续下界紧度",
+      "tension": "恰好为零需要一致的边界语义",
+      "verification": "python3 -B example.py activation"
+    },
+    {
+      "id": "residual",
+      "name": "残差与解释",
+      "entry": "Network, Box, explain, forward, Dense, Relu, Add",
+      "module_ids": [
+        "sum_bounds",
+        "graph_trace",
+        "network",
+        "explain"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "残差路径输出及逐层界可解释"
+      ],
+      "success": "残差路径输出及逐层界可解释",
+      "failure": "形状不同的相加应拒绝",
+      "tension": "同一输入经不同路径会造成界相关性",
+      "verification": "python3 -B example.py residual"
+    },
+    {
+      "id": "certified",
+      "name": "稳健分类结论",
+      "entry": "certify, Box, Status",
+      "module_ids": [
+        "certify",
+        "margin",
+        "verdict",
+        "label"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "保守裕量严格满足时签发安全结论"
+      ],
+      "success": "保守裕量严格满足时签发安全结论",
+      "failure": "裕量仅为零时需遵循同分约定",
+      "tension": "证书必须排除所有相关竞争类",
+      "verification": "python3 -B example.py certified"
+    },
+    {
+      "id": "concrete_witness",
+      "name": "具体分类反例",
+      "entry": "Box, certify, Status, classify",
+      "module_ids": [
+        "witness",
+        "exact_forward",
+        "probes",
+        "membership"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "反例点在合法盒内且精确执行确认翻转"
+      ],
+      "success": "反例点在合法盒内且精确执行确认翻转",
+      "failure": "仅有负区间下界时不能称为反例",
+      "tension": "浮点预测与精确差值可能在零附近分歧",
+      "verification": "python3 -B example.py concrete_witness"
+    },
+    {
+      "id": "refinement",
+      "name": "子盒细分证明",
+      "entry": "Box, certify, Status",
+      "module_ids": [
+        "certify",
+        "splitting",
+        "midpoint",
+        "budget"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "细分后全部叶子可证明时才合并认证"
+      ],
+      "success": "细分后全部叶子可证明时才合并认证",
+      "failure": "预算不足保留未知",
+      "tension": "父盒覆盖、叶子结论和预算必须同时满足",
+      "verification": "python3 -B example.py refinement"
+    },
+    {
+      "id": "feature_clamp",
+      "name": "特征锁定影响",
+      "entry": "Network, clamped_margins, Box, Dense",
+      "module_ids": [
+        "feature_impact",
+        "perturbation",
+        "margin",
+        "propagation"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "固定单个特征后重新计算最差裕量"
+      ],
+      "success": "固定单个特征后重新计算最差裕量",
+      "failure": "改变输入域会改变解释结论",
+      "tension": "单特征改善量不能直接累加",
+      "verification": "python3 -B example.py feature_clamp"
+    },
+    {
+      "id": "coverage",
+      "name": "批量认证汇总",
+      "entry": "certify_many, Box",
+      "module_ids": [
+        "coverage",
+        "certify",
+        "verdict",
+        "budget"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "区分通过、反例与未知并保留逐条状态"
+      ],
+      "success": "区分通过、反例与未知并保留逐条状态",
+      "failure": "集合汇总不能吞掉未知",
+      "tension": "跨输入复用时域与目标标签可能不同",
+      "verification": "python3 -B example.py coverage"
+    },
+    {
+      "id": "radius",
+      "name": "认证半径搜索",
+      "entry": "radius_search",
+      "module_ids": [
+        "radius",
+        "perturbation",
+        "budget",
+        "verdict"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "在嵌套扰动域中报告认证半径与搜索上界"
+      ],
+      "success": "在嵌套扰动域中报告认证半径与搜索上界",
+      "failure": "未知结果不能证明更大半径必然失败",
+      "tension": "证书下界和确定失败上界依据不同事实",
+      "verification": "python3 -B example.py radius"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "舍入方向必须覆盖真实扰动端点",
+      "负权重会交换上下界角色",
+      "恰好为零需要一致的边界语义",
+      "同一输入经不同路径会造成界相关性",
+      "证书必须排除所有相关竞争类",
+      "浮点预测与精确差值可能在零附近分歧",
+      "父盒覆盖、叶子结论和预算必须同时满足",
+      "单特征改善量不能直接累加",
+      "跨输入复用时域与目标标签可能不同",
+      "证书下界和确定失败上界依据不同事实"
+    ]
+  }
+}
