@@ -8,6 +8,10 @@
 
 公开入口为 `Box`、`certify`、`certify_many`、`explain`、`clamped_margins`、`classify`、`Add`、`Dense`、`Relu`、`output_margins`、`Network`、`forward`、`perturbation`、`propagate`、`radius_search`、`Status`。
 
+### 坐标约定等价性
+
+`radius_search` 接受 `coordinates='original'|'centered'`。两种约定先在 `domain.py` 中构造同一个精确（有理数）连续扰动域，再由统一的向外舍入得到同一个浮点盒，因此区间传播、细分决策、认证状态与安全半径完全一致。中心化约定通过 `shift_network` 把网络改写为 `f(delta)=f(center+delta)`，证人同时保留原坐标精确点、中心化偏移和可经 `classify` 复核的浮点代表点；落在两个浮点刻度之间的错分点也不会丢失。
+
 ## 生产工作流
 
 ### 合法扰动空间
@@ -68,7 +72,9 @@
 - `marginproof/budget.py`。实现 box_budget。
 - `marginproof/certify.py`。实现 certify。
 - `marginproof/coverage.py`。实现 Coverage、certify_many。
+- `marginproof/coordinates.py`。实现 shift_network、to_offsets。
 - `marginproof/dimensions.py`。实现 dimensions。
+- `marginproof/domain.py`。实现 ExactBox、exact_perturbation、offset_domain、enclosing_box、leaf_region、translate_region、project_endpoint。
 - `marginproof/exact_forward.py`。实现 exact_forward。
 - `marginproof/execution.py`。实现 execute。
 - `marginproof/explain.py`。实现 explain。
@@ -77,7 +83,7 @@
 - `marginproof/label.py`。实现 validate_label、classify。
 - `marginproof/layers.py`。实现 Dense、Relu、Add。
 - `marginproof/margin.py`。实现 output_margins、exact_margin。
-- `marginproof/membership.py`。实现 radius_membership。
+- `marginproof/membership.py`。实现 radius_membership、box_membership。
 - `marginproof/midpoint.py`。实现 stable_midpoint、center。
 - `marginproof/network.py`。实现 Network。
 - `marginproof/norms.py`。实现 feature_scales。
@@ -92,7 +98,7 @@
 - `marginproof/splitting.py`。实现 split。
 - `marginproof/sum_bounds.py`。实现 sum_bounds。
 - `marginproof/verdict.py`。实现 Status、Verdict。
-- `marginproof/witness.py`。实现 Witness、find_witness。
+- `marginproof/witness.py`。实现 Witness、find_witness、float_representatives。
 
 ## 验证边界
 
