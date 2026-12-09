@@ -32,4 +32,16 @@ python3 -B example.py clipped_inputs
 
 面向小型 Dense、ReLU、Add 有向无环网络和有界盒。三种结果为 certified、counterexample、unknown。耗尽细分预算时可能留下未定区域。
 
+## 追加交付：多站审核员狄利克雷积分联合训练（`reviewjoint`）
+
+在本仓库既有 `marginproof` 分类网络之外，新增独立标准库包 `reviewjoint/`，实现“同一审核员跨站标注 + 部分工件复核结论（已知真实类）”的两类记录联合训练：网络 softmax 概率描述真实类别，复核结论走交叉熵；给定真实类，审核员标注概率按调用方指定的狄利克雷先验积分（提供 `mixture` / `soft_dm` / `exact` 三种口径），交付全批负对数似然与对网络参数的解析梯度（均通过中心有限差分核对），并提供对 `marginproof.Network` 的图反向适配器与 Adam/SGD 训练。
+
+```sh
+python3 -B verify_reviewjoint.py          # 72 项检查，全部通过
+python3 -B example_reviewjoint.py         # 六个工作流，JSON 结果
+python3 -B example_reviewjoint.py joint_training
+```
+
+接口、公式与模块职责见 [reviewjoint/README.md](reviewjoint/README.md)。原有 `marginproof` 包与 `example.py` 未改动，十条工作流仍全部通过。
+
 模块职责与接口见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。
