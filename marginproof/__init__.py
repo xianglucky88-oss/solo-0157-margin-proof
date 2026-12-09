@@ -2,6 +2,12 @@
 from .box import Box
 from .certify import certify
 from .coverage import certify_many
+from .equivalence import (MarginBounds, add_common_affine, add_common_constant,
+                          add_common_score, add_common_scores, canonical_margins,
+                          change_hidden_units, convert_units, exact_structural_margin_values,
+                          exact_structural_margins, network_margins, reportable_bound,
+                          rescale_hidden_units, rescale_units, safe_network_margins,
+                          structural_margins, with_common_score)
 from .explain import explain
 from .feature_impact import clamped_margins
 from .label import classify

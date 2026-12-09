@@ -1,5 +1,5 @@
+from .equivalence import structural_margins
 from .graph_trace import reachable_layers
-from .margin import output_margins
 from .propagation import propagate
 
 
@@ -10,4 +10,4 @@ def explain(network, box, label):
         bounds = trace.boxes[name]
         widths = tuple(hi - lo for lo, hi in zip(bounds.lower, bounds.upper))
         summary.append((name, max(widths), trace.activations.get(name)))
-    return output_margins(trace.output, label), tuple(summary)
+    return structural_margins(network, box, label, trace=trace), tuple(summary)

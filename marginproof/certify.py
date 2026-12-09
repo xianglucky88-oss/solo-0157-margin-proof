@@ -3,9 +3,8 @@ from fractions import Fraction
 from math import isfinite
 
 from .budget import box_budget
+from .equivalence import reportable_bound, safe_network_margins
 from .label import validate_label
-from .margin import output_margins
-from .propagation import propagate
 from .splitting import split
 from .verdict import Status, Verdict
 from .witness import find_witness
@@ -23,7 +22,7 @@ def certify(network, inputs, label, *, required_margin=0.0, max_boxes=1, witness
     accepts = witness_in_domain or inputs.contains
     while queue and checked < budget:
         current = queue.popleft()
-        bounds = output_margins(propagate(network, current).output, label)
+        bounds = safe_network_margins(network, current, label)
         lower = min(bounds.lower)
         checked += 1
         if lower > required:
@@ -40,4 +39,5 @@ def certify(network, inputs, label, *, required_margin=0.0, max_boxes=1, witness
     unresolved = len(queue) + stalled
     if unresolved:
         return Verdict(Status.UNKNOWN, label, checked, len(leaf_bounds), unresolved, None)
-    return Verdict(Status.CERTIFIED, label, checked, len(leaf_bounds), 0, min(leaf_bounds))
+    return Verdict(Status.CERTIFIED, label, checked, len(leaf_bounds), 0,
+                   reportable_bound(min(leaf_bounds)))
