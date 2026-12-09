@@ -4,8 +4,11 @@ from math import inf, isclose, nextafter
 import json
 import sys
 
-from marginproof import (Add, Box, Dense, Network, Relu, Status, certify, certify_many, classify,
-                         clamped_margins, explain, forward, perturbation, propagate, radius_search)
+from marginproof import (Add, Box, ColumnEndpoint, ColumnPartition, Dense,
+                         Network, Relu, Status, certify, certify_many, classify,
+                         clamped_margins, distributed_training, explain, forward,
+                         interval_training, perturbation, propagate,
+                         radius_search, sgd_step)
 
 
 def classifier():
@@ -104,8 +107,108 @@ def radius():
     return [search.certified_radius, search.search_ceiling]
 
 
+def column_training():
+    """Column-split interval training: max-CE loss and per-endpoint gradients."""
+    network = Network(3, (
+        Dense('hidden', 'input',
+              ((0.6, -0.4, 0.2), (0.1, 0.7, -0.3), (-0.5, 0.2, 0.9)),
+              (0.1, -0.2, 0.05)),
+        Relu('gate', 'hidden'),
+        Dense('logits', 'gate',
+              ((0.5, -0.3, 0.2), (0.2, 0.4, -0.5), (-0.4, 0.1, 0.6)),
+              (0.05, -0.1, 0.0)),
+    ), 'logits')
+    samples = (
+        Box((-0.2, 0.1, -0.3), (0.3, 0.5, 0.2)),
+        Box((0.0, -0.4, 0.1), (0.2, -0.1, 0.4)),
+        Box((-0.1, 0.0, -0.2), (0.4, 0.3, 0.1)),
+    )
+    identities = ('sample-a', 'sample-b', 'sample-c')
+    labels = (0, 2, 1)
+    label_by_id = dict(zip(identities, labels))
+
+    central = interval_training(network, samples, labels)
+
+    # Endpoint A owns canonical columns (0, 2); its rows arrive in a different
+    # sample order and its local column order is reversed.  Endpoint B owns (1).
+    box_by_id = dict(zip(identities, samples))
+    a_order = ('sample-c', 'sample-a', 'sample-b')
+    a_columns = (2, 0)
+    endpoint_a = ColumnEndpoint(
+        'collector-a', a_columns, a_order,
+        tuple(tuple(box_by_id[s].lower[c] for c in a_columns) for s in a_order),
+        tuple(tuple(box_by_id[s].upper[c] for c in a_columns) for s in a_order))
+    endpoint_b = ColumnEndpoint(
+        'collector-b', (1,), identities,
+        tuple((box_by_id[s].lower[1],) for s in identities),
+        tuple((box_by_id[s].upper[1],) for s in identities))
+    partition = ColumnPartition(3, (endpoint_a, endpoint_b))
+
+    distributed = distributed_training(network, partition, label_by_id,
+                                       sample_ids=identities)
+
+    # Loss and every assembled gradient must match centralised training exactly.
+    assert distributed.loss == central.loss
+    max_gradient_gap = 0.0
+    for name, grad in central.gradients.items():
+        other = distributed.gradients[name]
+        for row_a, row_b in zip(grad.weights, other.weights):
+            for x, y in zip(row_a, row_b):
+                assert x == y
+                max_gradient_gap = max(max_gradient_gap, abs(x - y))
+        for x, y in zip(grad.bias, other.bias):
+            assert x == y
+
+    # Each endpoint's returned slice is the corresponding canonical weight columns.
+    endpoint_norms = []
+    for endpoint_grad in distributed.endpoint_gradients:
+        for layer_name, slice_grad in endpoint_grad.weight_gradients.items():
+            full = central.gradients[layer_name].weights
+            for local_index, column in enumerate(endpoint_grad.columns):
+                for i, row in enumerate(slice_grad):
+                    assert row[local_index] == full[i][column]
+            norm = sum(value * value for row in slice_grad for value in row) ** 0.5
+            endpoint_norms.append((endpoint_grad.endpoint, layer_name, round(norm, 9)))
+
+    # A central finite-difference check on one first-layer weight.
+    layer = network.nodes[0]
+    i, j = 0, 1
+    eps = 1e-6
+
+    def loss_at(delta):
+        weights = [list(row) for row in layer.weights]
+        weights[i][j] += delta
+        perturbed = Network(3, (Dense(layer.name, layer.source, tuple(map(tuple, weights)), layer.bias),
+                                *network.nodes[1:]), network.output)
+        return interval_training(perturbed, samples, labels).loss
+
+    finite_difference = (loss_at(eps) - loss_at(-eps)) / (2 * eps)
+    analytic = central.gradients['hidden'].weights[i][j]
+    assert isclose(finite_difference, analytic, rel_tol=1e-5, abs_tol=1e-7)
+
+    # A few SGD steps must reduce the robust batch loss.
+    current = network
+    losses = [central.loss]
+    for _ in range(30):
+        step = interval_training(current, samples, labels)
+        current = sgd_step(current, step.gradients, 0.3)
+        losses.append(interval_training(current, samples, labels).loss)
+    assert losses[-1] < losses[0] * 0.9 and losses[5] < losses[0]
+
+    return {
+        'central_loss': central.loss,
+        'distributed_loss': distributed.loss,
+        'max_gradient_gap': max_gradient_gap,
+        'finite_difference_gradient': finite_difference,
+        'analytic_gradient': analytic,
+        'endpoint_gradient_norms': endpoint_norms,
+        'loss_before_training': losses[0],
+        'loss_after_30_steps': losses[-1],
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (clipped_inputs, dense_enclosure, activation, residual,
-    certified, concrete_witness, refinement, feature_clamp, coverage, radius)}
+    certified, concrete_witness, refinement, feature_clamp, coverage, radius, column_training)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS
