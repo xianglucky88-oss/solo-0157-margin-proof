@@ -29,6 +29,10 @@ python3 -B example.py clipped_inputs
 | `feature_clamp` | 特征锁定影响 | 固定单个特征后重新计算最差裕量 |
 | `coverage` | 批量认证汇总 | 区分通过、反例与未知并保留逐条状态 |
 | `radius` | 认证半径搜索 | 在嵌套扰动域中报告认证半径与搜索上界 |
+| `smoothing_centralized` | 高斯平滑认证 | 预算与风险上限下报告平滑类别和 L2 半径，耗尽则未定 |
+| `smoothing_distributed` | 分布式噪声汇总 | 各端直方图乱序回报，合并结论与集中评估一致 |
+| `smoothing_ordered_shards` | 有序抽样分片 | 同一批有序抽样任意切分，逐检查点结论一致 |
+| `smoothing_abstains` | 预算耗尽未定 | 证据不足时不签发类别与半径 |
 
 面向小型 Dense、ReLU、Add 有向无环网络和有界盒。三种结果为 certified、counterexample、unknown。耗尽细分预算时可能留下未定区域。
 

@@ -199,6 +199,55 @@
       ]
     },
     {
+      "id": "smoothing_certify",
+      "responsibility": "实现 smooth_certify",
+      "paths": [
+        "marginproof/smoothing_certify.py"
+      ]
+    },
+    {
+      "id": "smoothing_counts",
+      "responsibility": "实现 SmoothingCounts",
+      "paths": [
+        "marginproof/smoothing_counts.py"
+      ]
+    },
+    {
+      "id": "smoothing_math",
+      "responsibility": "实现 regularized_beta、beta_quantile、normal_inverse_cdf",
+      "paths": [
+        "marginproof/smoothing_math.py"
+      ]
+    },
+    {
+      "id": "smoothing_noise",
+      "responsibility": "实现 noise_vector、draw_label、draw_shard",
+      "paths": [
+        "marginproof/smoothing_noise.py"
+      ]
+    },
+    {
+      "id": "smoothing_rule",
+      "responsibility": "实现 SmoothingVerdict、clopper_pearson_lower、smoothing_rule",
+      "paths": [
+        "marginproof/smoothing_rule.py"
+      ]
+    },
+    {
+      "id": "smoothing_schedule",
+      "responsibility": "实现 Checkpoint、smoothing_schedule、explicit_schedule",
+      "paths": [
+        "marginproof/smoothing_schedule.py"
+      ]
+    },
+    {
+      "id": "smoothing_shards",
+      "responsibility": "实现 LabelShard、CountShard、SmoothingAggregator",
+      "paths": [
+        "marginproof/smoothing_shards.py"
+      ]
+    },
+    {
       "id": "sum_bounds",
       "responsibility": "实现 sum_bounds",
       "paths": [
@@ -408,6 +457,81 @@
       "failure": "未知结果不能证明更大半径必然失败",
       "tension": "证书下界和确定失败上界依据不同事实",
       "verification": "python3 -B example.py radius"
+    },
+    {
+      "id": "smoothing_centralized",
+      "name": "高斯平滑认证",
+      "entry": "smooth_certify, smoothing_schedule, Status",
+      "module_ids": [
+        "smoothing_certify",
+        "smoothing_schedule",
+        "smoothing_rule",
+        "smoothing_math",
+        "smoothing_noise"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "在预算与风险上限下按检查点评估平滑类别与 L2 半径"
+      ],
+      "success": "证据充分时提前报告平滑类别与认证半径",
+      "failure": "预算耗尽仍不能认证时保留未定",
+      "tension": "反复查看证据的总误报概率受 alpha-spending 并集界约束",
+      "verification": "python3 -B example.py smoothing_centralized"
+    },
+    {
+      "id": "smoothing_distributed",
+      "name": "分布式噪声抽样汇总",
+      "entry": "SmoothingAggregator, CountShard, draw_shard",
+      "module_ids": [
+        "smoothing_shards",
+        "smoothing_counts",
+        "smoothing_rule",
+        "smoothing_noise"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "按索引区间合并各端直方图并在检查点评估"
+      ],
+      "success": "乱序回报的合并结论与集中评估一致",
+      "failure": "重叠或越界分片被拒绝",
+      "tension": "直方图分片边界需与检查点对齐",
+      "verification": "python3 -B example.py smoothing_distributed"
+    },
+    {
+      "id": "smoothing_ordered_shards",
+      "name": "有序抽样分片一致性",
+      "entry": "SmoothingAggregator, LabelShard, draw_label",
+      "module_ids": [
+        "smoothing_shards",
+        "smoothing_counts",
+        "smoothing_noise"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "同一批有序抽样任意切分并乱序交付"
+      ],
+      "success": "逐检查点结论与按原序集中评估一致",
+      "failure": "标签越界或长度不符被拒绝",
+      "tension": "有序标签可在检查点边界精确切片",
+      "verification": "python3 -B example.py smoothing_ordered_shards"
+    },
+    {
+      "id": "smoothing_abstains",
+      "name": "预算耗尽保留未定",
+      "entry": "SmoothingAggregator, LabelShard, Status",
+      "module_ids": [
+        "smoothing_shards",
+        "smoothing_rule",
+        "smoothing_schedule"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "平衡证据下跑完全部检查点"
+      ],
+      "success": "概率下界不超过二分时不签发半径",
+      "failure": "证据不足时结论保持 unknown",
+      "tension": "未定不能被误报为认证",
+      "verification": "python3 -B example.py smoothing_abstains"
     }
   ],
   "complexity": {
@@ -421,7 +545,10 @@
       "父盒覆盖、叶子结论和预算必须同时满足",
       "单特征改善量不能直接累加",
       "跨输入复用时域与目标标签可能不同",
-      "证书下界和确定失败上界依据不同事实"
+      "证书下界和确定失败上界依据不同事实",
+      "反复查看证据的总误报概率受 alpha-spending 并集界约束",
+      "直方图分片边界需与检查点对齐而有序标签可切片",
+      "分布式合并只依赖可加计数故与到达顺序无关"
     ]
   }
 }

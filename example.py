@@ -4,8 +4,10 @@ from math import inf, isclose, nextafter
 import json
 import sys
 
-from marginproof import (Add, Box, Dense, Network, Relu, Status, certify, certify_many, classify,
-                         clamped_margins, explain, forward, perturbation, propagate, radius_search)
+from marginproof import (Add, Box, CountShard, Dense, LabelShard, Network, Relu, Status,
+                         SmoothingAggregator, certify, certify_many, classify,
+                         clamped_margins, draw_shard, explain, forward, perturbation,
+                         propagate, radius_search, smooth_certify, smoothing_schedule)
 
 
 def classifier():
@@ -104,8 +106,78 @@ def radius():
     return [search.certified_radius, search.search_ceiling]
 
 
+def smoothing_network():
+    return Network(2, (Dense('logits', 'input', ((2, -1), (-2, 1)), (0.3, -0.3)),), 'logits')
+
+
+def smoothing_centralized():
+    """One total budget and one risk limit; alpha slices sum to the risk."""
+    network = smoothing_network()
+    plan = smoothing_schedule(256, 0.01)
+    assert plan[-1].samples == 256 and isclose(sum(point.alpha for point in plan), 0.01)
+    verdict = smooth_certify(network, (1.5, -0.5), 0.4, budget=256, risk=0.01, seed=7,
+                             schedule=plan)
+    assert verdict.status == Status.CERTIFIED and verdict.label == 0
+    assert verdict.radius > 0 and verdict.samples <= 256
+    return [verdict.status, verdict.label, verdict.samples, verdict.radius]
+
+
+def smoothing_distributed():
+    """Workers return tallies in any arrival order; the merge is centralized-equivalent."""
+    network = smoothing_network()
+    plan = smoothing_schedule(256, 0.01)
+    bounds = [point.samples for point in plan]
+    reference = smooth_certify(network, (1.5, -0.5), 0.4, budget=256, risk=0.01, seed=7,
+                               schedule=plan)
+    aggregator = SmoothingAggregator(plan, network.classes, 0.4)
+    ranges = list(zip([0] + bounds[:-1], bounds))
+    reports = [(start, stop, draw_shard(network, (1.5, -0.5), 0.4, start, stop, 7,
+                                        classes=network.classes)) for start, stop in ranges]
+    for start, stop, counts in reversed(reports):  # deliberately out of order
+        aggregator.add_counts(CountShard(start, stop, counts))
+    distributed = aggregator.stop() if aggregator.verdict is not None else aggregator.finish()
+    assert distributed == reference
+    return [distributed.status, distributed.samples, distributed.radius]
+
+
+def smoothing_ordered_shards():
+    """One ordered batch split across workers; arbitrary cuts still match centrally."""
+    from marginproof import draw_label
+    network = smoothing_network()
+    plan = smoothing_schedule(256, 0.01)
+    reference = smooth_certify(network, (1.5, -0.5), 0.4, budget=256, risk=0.01, seed=7,
+                               schedule=plan)
+    aggregator = SmoothingAggregator(plan, network.classes, 0.4)
+    cuts = (31, 97, 180)
+    parts = list(zip((0,) + cuts, cuts + (256,)))
+    shards = [LabelShard(start, stop, tuple(draw_label(network, (1.5, -0.5), 0.4, index, 7)
+                                            for index in range(start, stop)))
+              for start, stop in parts]
+    for shard in reversed(shards):
+        aggregator.add_labels(shard)
+    merged = aggregator.stop() if aggregator.verdict is not None else aggregator.finish()
+    assert merged == reference and aggregator.verdicts
+    return [len(aggregator.verdicts), merged.status, merged.radius]
+
+
+def smoothing_abstains():
+    """Balanced evidence never crosses p_bar > 1/2; an exhausted budget stays unknown."""
+    plan = smoothing_schedule(60, 0.02, first=20, growth=2.0)
+    aggregator = SmoothingAggregator(plan, 2, 1.0)
+    cursor = 0
+    for point in plan:
+        width = point.samples - cursor
+        aggregator.add_labels(LabelShard(cursor, point.samples, tuple(index % 2 for index in range(width))))
+        cursor = point.samples
+    verdict = aggregator.finish()
+    assert verdict.status == Status.UNKNOWN and verdict.label is None and verdict.radius is None
+    assert verdict.samples == 60
+    return [verdict.status, verdict.samples, verdict.probability_lower_bound]
+
+
 WORKFLOWS = {work.__name__: work for work in (clipped_inputs, dense_enclosure, activation, residual,
-    certified, concrete_witness, refinement, feature_clamp, coverage, radius)}
+    certified, concrete_witness, refinement, feature_clamp, coverage, radius,
+    smoothing_centralized, smoothing_distributed, smoothing_ordered_shards, smoothing_abstains)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS

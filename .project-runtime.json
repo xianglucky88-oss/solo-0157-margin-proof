@@ -47,6 +47,22 @@
     {
       "workflow_id": "radius",
       "command": "python3 -B example.py radius"
+    },
+    {
+      "workflow_id": "smoothing_centralized",
+      "command": "python3 -B example.py smoothing_centralized"
+    },
+    {
+      "workflow_id": "smoothing_distributed",
+      "command": "python3 -B example.py smoothing_distributed"
+    },
+    {
+      "workflow_id": "smoothing_ordered_shards",
+      "command": "python3 -B example.py smoothing_ordered_shards"
+    },
+    {
+      "workflow_id": "smoothing_abstains",
+      "command": "python3 -B example.py smoothing_abstains"
     }
   ]
 }

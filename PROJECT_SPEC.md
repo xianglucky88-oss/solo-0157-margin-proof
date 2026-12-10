@@ -6,7 +6,7 @@
 
 面向小型 Dense、ReLU、Add 有向无环网络和有界盒。三种结果为 certified、counterexample、unknown。耗尽细分预算时可能留下未定区域。
 
-公开入口为 `Box`、`certify`、`certify_many`、`explain`、`clamped_margins`、`classify`、`Add`、`Dense`、`Relu`、`output_margins`、`Network`、`forward`、`perturbation`、`propagate`、`radius_search`、`Status`。
+公开入口为 `Box`、`certify`、`certify_many`、`explain`、`clamped_margins`、`classify`、`Add`、`Dense`、`Relu`、`output_margins`、`Network`、`forward`、`perturbation`、`propagate`、`radius_search`、`Status`、`smooth_certify`、`smoothing_schedule`、`explicit_schedule`、`SmoothingAggregator`、`LabelShard`、`CountShard`、`SmoothingCounts`、`SmoothingVerdict`、`smoothing_rule`、`clopper_pearson_lower`、`draw_label`、`draw_shard`、`noise_vector`、`Checkpoint`。
 
 ## 生产工作流
 
@@ -60,6 +60,16 @@
 可通过 `python3 -B example.py radius` 执行。在嵌套扰动域中报告认证半径与搜索上界。
 边界与不变量。未知结果不能证明更大半径必然失败。证书下界和确定失败上界依据不同事实。
 
+### 高斯平滑认证
+
+可通过 `python3 -B example.py smoothing_centralized` 执行。调用方给定总推理预算与整次评估风险上限，检查点按 alpha-spending 切分风险（各 alpha 之和恰为风险上限），Clopper–Pearson 单侧下界超过二分时签发 Cohen 平滑类别与 L2 认证半径。
+边界与不变量。反复查看证据后的总误报概率受并集界约束。证据不足或预算耗尽时保留未定。
+
+### 分布式噪声抽样汇总
+
+可通过 `python3 -B example.py smoothing_distributed` 与 `python3 -B example.py smoothing_ordered_shards` 执行。同一批有序抽样可切成 LabelShard 交给不同工作端，或由各端回报对齐检查点的 CountShard 直方图；聚合按索引区间而非到达顺序合并。
+边界与不变量。结论与按原序使用同一认证规则的集中评估逐检查点一致，乱序回报、任意分片均不改变结论，重叠或越界分片被拒绝。
+
 ## 源码职责
 
 - `marginproof/__init__.py`。公开 API 导出。
@@ -90,6 +100,13 @@
 - `marginproof/radius.py`。实现 RadiusResult、radius_search。
 - `marginproof/relu_bounds.py`。实现 ActivationCount、relu_bounds、activation_count。
 - `marginproof/splitting.py`。实现 split。
+- `marginproof/smoothing_certify.py`。实现 smooth_certify。
+- `marginproof/smoothing_counts.py`。实现 SmoothingCounts。
+- `marginproof/smoothing_math.py`。实现 regularized_beta、beta_quantile、normal_inverse_cdf。
+- `marginproof/smoothing_noise.py`。实现 noise_vector、draw_label、draw_shard。
+- `marginproof/smoothing_rule.py`。实现 SmoothingVerdict、clopper_pearson_lower、smoothing_rule。
+- `marginproof/smoothing_schedule.py`。实现 Checkpoint、smoothing_schedule、explicit_schedule。
+- `marginproof/smoothing_shards.py`。实现 LabelShard、CountShard、SmoothingAggregator。
 - `marginproof/sum_bounds.py`。实现 sum_bounds。
 - `marginproof/verdict.py`。实现 Status、Verdict。
 - `marginproof/witness.py`。实现 Witness、find_witness。
